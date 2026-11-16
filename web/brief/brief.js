@@ -177,10 +177,18 @@
   }
 
   // 스테이지 캔버스를 감싸는 영역 크기에 맞춰 배율 조정
-  function scaleStage(wrapEl, stageEl) {
+  // turn: 청중 창만 — 휴대폰·태블릿을 세로로 들면 캔버스를 90도 돌려 꽉 채운다(2026-11-16).
+  // 발표자 창은 돌리지 않는다(레이저 좌표를 무대 사각형으로 재기 때문). ?mob 으로 PC에서 시험
+  function scaleStage(wrapEl, stageEl, turn) {
     var w = wrapEl.clientWidth;
     var h = wrapEl.clientHeight;
     if (!w || !h) return;
+    if (turn && h > w && (matchMedia("(hover: none) and (pointer: coarse)").matches || /[?&]mob\b/.test(location.search))) {
+      var r = Math.min(w / CANVAS_H, h / CANVAS_W);
+      stageEl.style.left = stageEl.style.top = "0px";
+      stageEl.style.transform = "translate(" + (w + CANVAS_H * r) / 2 + "px," + (h - CANVAS_W * r) / 2 + "px) rotate(90deg) scale(" + r + ")";
+      return;
+    }
     var s = Math.min(w / CANVAS_W, h / CANVAS_H);
     stageEl.style.transform = "scale(" + s + ")";
     stageEl.style.left = Math.max(0, (w - CANVAS_W * s) / 2) + "px";
@@ -480,7 +488,8 @@
     // 세로로 쌓인 16:9 장을 16:10 칸에 띄우면 남는 자리에 다음 장 윗부분이 비쳐 하얀 띠로 보인다
     // (2026-09-19 사용자). 장 사이를 그만큼 벌리고 가운데에 앉힌다 — 남는 자리는 검게 둔다.
     // 자료가 1920x1080을 zoom으로 줄이는 방식이라(연구회 슬라이드 fit) 같은 식으로 잰다.
-    + "function 여백(){try{var dk=document.querySelector('.deck');var s=all();if(!dk||s.length<2)return;"
+    // 휴대폰 판(html.mob, 연구회 엔진 11-16)은 장을 하나씩 가운데 놓으므로 벌릴 틈이 없다 — 넣은 틈은 걷는다
+    + "function 여백(){try{if(document.documentElement.classList.contains('mob')){var og=document.getElementById('mg-gap');if(og)og.remove();return;}var dk=document.querySelector('.deck');var s=all();if(!dk||s.length<2)return;"
     + "var k=Math.min(window.innerWidth/1920,window.innerHeight/1080);if(!(k>0))return;"
     + "var g=Math.max(0,Math.round(window.innerHeight/k-1080));"
     + "var st=document.getElementById('mg-gap');"

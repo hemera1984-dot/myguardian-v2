@@ -80,7 +80,7 @@
             });
           }
           pointer.classList.remove("on");
-          B.scaleStage(stageWrap, stage);
+          B.scaleStage(stageWrap, stage, true);
         }).catch(function (err) {
           // 청중 창이 빈 장에 머무는데 아무 표시가 없으면 발표자도 청중도 모른다
           if (seq !== renderSeq) return;
@@ -257,7 +257,7 @@
       });
       document.addEventListener("dblclick", B.toggleFullscreen);
 
-      window.addEventListener("resize", function () { B.scaleStage(stageWrap, stage); });
+      window.addEventListener("resize", function () { B.scaleStage(stageWrap, stage, true); });
     })();
   </script>
 </body>
