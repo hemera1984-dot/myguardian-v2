@@ -16,6 +16,7 @@ import {
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cleanArt, artPrompt, artAccent, artReviewPrompt, ART_SCHEMA, ART_REVIEW_SCHEMA } from "./artwork.js";
 import { chartSvg } from "./chart.js";
+import { 새로든것, 바뀐위치 } from "./verify-guard.js";
 
 const FILE = "./test-auth.db";
 rmSync(FILE, { force: true });
@@ -312,6 +313,23 @@ check("수치 그림 폰판 — 폭 900 세로 배치, 글자 30px 이상(폰 39
   const 견줌 = chartSvg({ 종류: "견줌", 제목: "둘", 항목: [{ 이름: "작년", 값: 3000 }, { 이름: "올해 계획", 값: 6550 }] }, "#1f6b45", true);
   assert.ok(작은(견줌) >= 30 && 글(견줌).includes("올해계획"));
   assert.equal(chartSvg({ 종류: "막대", 항목: [{ 이름: "하나", 값: 1 }] }, "#1f6b45", true), null, "값이 하나면 폰판도 그리지 않는다");
+});
+
+check("사실검증 — 원문에 없던 숫자·영문 이름·인용·덧붙인 문장이 든 수정문은 걸린다", () => {
+  const 원 = "증권가에서는 코스피가 반등할 것이라는 전망이 나옵니다.";
+  assert.deepStrictEqual(새로든것(원, "증권가에서는 코스피가 반등할 수 있다는 전망이 나옵니다."), []);
+  assert.ok(새로든것(원, "NH투자증권은 코스피가 5,000~6,100에서 움직일 것으로 봤습니다.").includes("NH"));
+  assert.ok(새로든것(원, "코스피가 5,000선에서 반등할 것이라는 전망이 나옵니다.").includes("5,000"));
+  assert.ok(새로든것("시장이 받아들이는 속도는 다릅니다.", "알푀게는 발표 시점을 둘러싼 냉소적 시각이 사실이 아니라고 밝혔지만, 시장이 받아들이는 속도는 다를 수 있습니다.").length);
+  assert.ok(새로든것("그는 반박했습니다.", "그는 「사실이 아니다」라고 반박했습니다.").length);
+  assert.deepStrictEqual(새로든것("코스피는 5.21% 내렸습니다.", "코스피는 5.21% 떨어졌습니다."), []);
+  assert.deepStrictEqual(새로든것("한국과 대만이 같은 원인으로 같은 날 함께 무너졌다는 점입니다.", "한국과 대만 증시가 비슷한 요인으로 같은 날 함께 크게 떨어졌다는 점입니다."), []);
+});
+
+check("사실검증 — 재발행 때는 지난 발행본과 달라진 문단만 다시 본다", () => {
+  const 본문 = [{ t: "p", x: "가" }, { t: "p", x: "나 고침" }, { t: "h", x: "다" }, { t: "p", x: "새 문단" }];
+  assert.deepStrictEqual(바뀐위치(본문, ["가", "나", "다"]), [1, 3]);
+  assert.deepStrictEqual(바뀐위치(본문, ["가", "나 고침", "다", "새 문단"]), []);
 });
 
 db.close();
