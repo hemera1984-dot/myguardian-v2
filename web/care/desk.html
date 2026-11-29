@@ -261,11 +261,20 @@
         return (b || []).map(function (x) { return (x.t === "h" ? "## " : "") + x.x; }).join("\n\n");
       }
       function textToBlocks(t) {
-        return toLines(t).map(function (line) {
-          return /^#{1,3}\s+/.test(line)
-            ? { t: "h", x: line.replace(/^#{1,3}\s+/, "") }
-            : { t: "p", x: line };
-        });
+        // 표 문단(탭으로 칸을 나눈 여러 줄)은 빈 줄 사이에서 한 덩어리로 둔다 — 줄마다 쪼개면 표가 깨진다(2026-11-29).
+        return String(t == null ? "" : t).split(/\n\s*\n/).reduce(function (out, chunk) {
+          var lines = toLines(chunk);
+          if (lines.length > 1 && lines.some(function (l) { return l.indexOf("\t") >= 0; })) {
+            out.push({ t: "p", x: chunk.replace(/^\n+|\n+$/g, "") });
+            return out;
+          }
+          lines.forEach(function (line) {
+            out.push(/^#{1,3}\s+/.test(line)
+              ? { t: "h", x: line.replace(/^#{1,3}\s+/, "") }
+              : { t: "p", x: line });
+          });
+          return out;
+        }, []);
       }
       function blocksLen(b) {
         return (b || []).reduce(function (n, x) { return n + String(x.x || "").length; }, 0);
