@@ -922,6 +922,35 @@
   };
 })();
 
-// 다른 화면 안의 창(iframe)으로 열렸을 때 지금 주소를 바깥에 알린다 — AI 강의 덱이 브리핑
-// 청중 화면도 같은 호로 따라가게 넘긴다(2026-12-07). 주소만 보내고 받는 쪽이 없으면 아무 일도 없다.
-try { if (window.parent !== window) window.parent.postMessage({ mgCareNav: location.href }, "*"); } catch (e) { /* 막힌 창 */ }
+// 다른 화면 안의 창(iframe)으로 열렸을 때 — AI 강의 덱을 브리핑으로 띄우면 청중 화면도 같은 지면을 보게 한다(2026-12-07).
+// 발표자 쪽은 지금 주소·누른 자리·스크롤을 바깥에 알리고, 청중 쪽은 브리핑 화면이 보낸 것만 그대로 따라 한다.
+// 따라 하기는 서재·지면 보기에서만 받는다 — 편집 화면(데스크)을 바깥에서 누르게 두지 않는다.
+(function () {
+  if (window.parent === window) return;
+  function 알림(m) { try { window.parent.postMessage(m, "*"); } catch (e) { /* 막힌 창 */ } }
+  알림({ mgCareNav: location.href });
+  if (!/\/care\/(shelf|issue)\.html$/.test(location.pathname)) return;
+  var 브리핑 = /^(https:\/\/api\.insurguard\.life|http:\/\/localhost(:\d+)?)$/;
+  function 경로(el) { var p = []; for (; el && el.parentElement; el = el.parentElement) p.unshift([].indexOf.call(el.parentElement.children, el)); return p; }
+  function 찾기(p) { var n = document.documentElement; for (var i = 0; n && i < p.length; i++) n = n.children[p[i]]; return n; }
+  document.addEventListener("click", function (e) {
+    if (!e.isTrusted || (e.target.closest && e.target.closest("a[href]"))) return;   // 링크는 주소 알림으로 따라간다
+    알림({ mgCare: "click", path: 경로(e.target) });
+  }, true);
+  var 대기 = 0;
+  document.addEventListener("scroll", function (e) {
+    clearTimeout(대기);
+    대기 = setTimeout(function () {
+      var 문서 = e.target === document, el = 문서 ? document.scrollingElement : e.target;
+      알림({ mgCare: "scroll", path: 문서 ? null : 경로(el), y: el.scrollTop });
+    }, 80);
+  }, true);
+  window.addEventListener("message", function (e) {
+    var m = e.data;
+    if (e.source !== window.parent || !브리핑.test(e.origin) || !m || !m.mgCareDo) return;
+    var el = m.mgCareDo === "scroll" && !m.path ? document.scrollingElement : 찾기(m.path || []);
+    if (!el) return;
+    if (m.mgCareDo === "click" && el.click) el.click();
+    if (m.mgCareDo === "scroll") el.scrollTop = m.y;
+  });
+})();
