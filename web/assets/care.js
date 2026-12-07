@@ -921,3 +921,7 @@
     esc: esc
   };
 })();
+
+// 다른 화면 안의 창(iframe)으로 열렸을 때 지금 주소를 바깥에 알린다 — AI 강의 덱이 브리핑
+// 청중 화면도 같은 호로 따라가게 넘긴다(2026-12-07). 주소만 보내고 받는 쪽이 없으면 아무 일도 없다.
+try { if (window.parent !== window) window.parent.postMessage({ mgCareNav: location.href }, "*"); } catch (e) { /* 막힌 창 */ }
