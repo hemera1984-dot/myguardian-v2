@@ -21,8 +21,8 @@
     <span class="pr-mode" id="mode-badge"></span>
     <span class="pr-doc-title" id="doc-title"></span>
     <div class="pr-top-right">
-      <button class="pr-button" id="music" type="button" aria-pressed="false" title="발표 전 대기 음악을 이 컴퓨터 스피커로 틉니다. 처음 누르면 곡 파일을 고릅니다">대기 음악</button>
-      <button class="pr-button" id="music-pick" type="button" hidden title="대기 음악 곡을 다른 파일로 바꿉니다">곡 바꾸기</button>
+      <button class="pr-button" id="music" type="button" aria-pressed="false" title="발표 전 대기 음악을 이 컴퓨터 스피커로 틉니다">대기 음악</button>
+      <button class="pr-button" id="music-pick" type="button" title="대기 음악을 내 컴퓨터의 곡 파일로 바꿉니다">곡 바꾸기</button>
       <input type="file" id="music-file" accept="audio/*" hidden>
       <button class="pr-timer" id="timer" type="button" title="발표 시간을 잽니다">시작</button>
       <span class="pr-pace" id="pace" hidden></span>
@@ -807,21 +807,22 @@
           }).catch(function () {});
         }
         // 대기 음악(2026-12-12 발표자: 발표 전 청중이 지루하지 않게) — 발표자 화면이 이 컴퓨터 스피커로 반복해서 튼다.
-        // 곡은 발표자가 고른 파일이고 이 기기 브라우저에만 남는다(서버로 가지 않음). 다시 누르거나 「시작」을 누르면 줄이며 멈춘다.
+        // 기본은 우리가 지은 곡(음원 창고 우리곡/대기음악, 2분 3초 반복). 「곡 바꾸기」로 고른 파일은 이 기기 브라우저에만 남는다(서버로 가지 않음).
+        // 다시 누르거나 「시작」을 누르면 줄이며 멈춘다.
         var musicBtn = document.getElementById("music");
         var musicPick = document.getElementById("music-pick");
         var musicFile = document.getElementById("music-file");
         var 음악 = new Audio();
         음악.loop = true;
-        var 음악곡 = null, 음악주소 = null, 음악줄임 = null;
+        음악.preload = "none";   // 누를 때 받는다 — 발표자 화면을 열 때마다 곡을 내려받지 않게
+        var 음악주소 = null, 음악줄임 = null;
         function 음악싣기(rec) {
-          음악곡 = rec;
           if (음악주소) URL.revokeObjectURL(음악주소);
-          음악주소 = URL.createObjectURL(rec.blob);
-          음악.src = 음악주소;
+          음악주소 = rec.blob ? URL.createObjectURL(rec.blob) : null;
+          음악.src = 음악주소 || rec.url;
           musicBtn.title = "대기 음악 「" + rec.name + "」 — 누르면 틀고 다시 누르면 멈춥니다. 「시작」을 누르면 저절로 멈춥니다";
-          musicPick.hidden = false;
         }
+        음악싣기({ name: "마이가디언 대기 음악", url: "../assets/waiting-music.mp3" });
         function 음악틀기() {
           clearInterval(음악줄임);
           음악.volume = 0.8;
@@ -845,7 +846,6 @@
         B.loadMaterial("대기음악").then(function (rec) { if (rec && rec.blob) 음악싣기(rec); }).catch(function () {});
         musicBtn.addEventListener("click", function () {
           this.blur();
-          if (!음악곡) { musicFile.click(); return; }
           if (this.getAttribute("aria-pressed") === "true") 음악멈추기(); else 음악틀기();
         });
         musicPick.addEventListener("click", function () { this.blur(); musicFile.click(); });
