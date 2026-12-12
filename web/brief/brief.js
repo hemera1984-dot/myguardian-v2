@@ -698,22 +698,23 @@
     });
   }
 
-  function saveMaterial(record) {
+  // key: 기본은 발표 자료 슬롯 "current". 발표자 화면 대기 음악은 "대기음악" 칸에 둔다(같은 기기에만 남음).
+  function saveMaterial(record, key) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction("materials", "readwrite");
-        tx.objectStore("materials").put(record, "current");
+        tx.objectStore("materials").put(record, key || "current");
         tx.oncomplete = function () { db.close(); resolve(); };
         tx.onerror = function () { db.close(); reject(tx.error); };
       });
     });
   }
 
-  function loadMaterial() {
+  function loadMaterial(key) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction("materials", "readonly");
-        var req = tx.objectStore("materials").get("current");
+        var req = tx.objectStore("materials").get(key || "current");
         req.onsuccess = function () { db.close(); resolve(req.result || null); };
         req.onerror = function () { db.close(); reject(req.error); };
       });

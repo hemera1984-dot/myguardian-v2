@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="brief.css">
   <script src="../assets/auth.js"></script>
   <script src="../assets/vendor/pdfjs/pdf.min.js"></script>
-  <script src="brief.js?v=20261101b"></script>
+  <script src="brief.js?v=20261212a"></script>
 </head>
 <body class="brief-present">
   <header class="pr-topbar" id="topbar" hidden>
@@ -21,6 +21,9 @@
     <span class="pr-mode" id="mode-badge"></span>
     <span class="pr-doc-title" id="doc-title"></span>
     <div class="pr-top-right">
+      <button class="pr-button" id="music" type="button" aria-pressed="false" title="발표 전 대기 음악을 이 컴퓨터 스피커로 틉니다. 처음 누르면 곡 파일을 고릅니다">대기 음악</button>
+      <button class="pr-button" id="music-pick" type="button" hidden title="대기 음악 곡을 다른 파일로 바꿉니다">곡 바꾸기</button>
+      <input type="file" id="music-file" accept="audio/*" hidden>
       <button class="pr-timer" id="timer" type="button" title="발표 시간을 잽니다">시작</button>
       <span class="pr-pace" id="pace" hidden></span>
       <button class="pr-button" id="rehearse" type="button" hidden title="혼자 소리 내어 읽으며 장마다 시간·빠르기·빠뜨린 문장을 잽니다">리허설</button>
@@ -803,9 +806,62 @@
             if (r.장 && Object.keys(r.장).length) { 계획 = r.장; 계획출처 = r.출처; }
           }).catch(function () {});
         }
+        // 대기 음악(2026-12-12 발표자: 발표 전 청중이 지루하지 않게) — 발표자 화면이 이 컴퓨터 스피커로 반복해서 튼다.
+        // 곡은 발표자가 고른 파일이고 이 기기 브라우저에만 남는다(서버로 가지 않음). 다시 누르거나 「시작」을 누르면 줄이며 멈춘다.
+        var musicBtn = document.getElementById("music");
+        var musicPick = document.getElementById("music-pick");
+        var musicFile = document.getElementById("music-file");
+        var 음악 = new Audio();
+        음악.loop = true;
+        var 음악곡 = null, 음악주소 = null, 음악줄임 = null;
+        function 음악싣기(rec) {
+          음악곡 = rec;
+          if (음악주소) URL.revokeObjectURL(음악주소);
+          음악주소 = URL.createObjectURL(rec.blob);
+          음악.src = 음악주소;
+          musicBtn.title = "대기 음악 「" + rec.name + "」 — 누르면 틀고 다시 누르면 멈춥니다. 「시작」을 누르면 저절로 멈춥니다";
+          musicPick.hidden = false;
+        }
+        function 음악틀기() {
+          clearInterval(음악줄임);
+          음악.volume = 0.8;
+          musicBtn.setAttribute("aria-pressed", "true");
+          musicBtn.textContent = "대기 음악 끄기";
+          음악.play().catch(function () { musicBtn.setAttribute("aria-pressed", "false"); musicBtn.textContent = "대기 음악"; });
+        }
+        function 음악멈추기() {
+          if (musicBtn.getAttribute("aria-pressed") !== "true") return;
+          musicBtn.setAttribute("aria-pressed", "false");
+          musicBtn.textContent = "대기 음악";
+          clearInterval(음악줄임);
+          음악줄임 = setInterval(function () {   // 1.6초 동안 줄여서 끊기지 않게 멈춘다
+            var v = 음악.volume - 0.05;
+            if (v > 0) { 음악.volume = v; return; }
+            clearInterval(음악줄임);
+            음악.pause();
+            음악.currentTime = 0;
+          }, 100);
+        }
+        B.loadMaterial("대기음악").then(function (rec) { if (rec && rec.blob) 음악싣기(rec); }).catch(function () {});
+        musicBtn.addEventListener("click", function () {
+          this.blur();
+          if (!음악곡) { musicFile.click(); return; }
+          if (this.getAttribute("aria-pressed") === "true") 음악멈추기(); else 음악틀기();
+        });
+        musicPick.addEventListener("click", function () { this.blur(); musicFile.click(); });
+        musicFile.addEventListener("change", function () {
+          var f = musicFile.files && musicFile.files[0];
+          musicFile.value = "";
+          if (!f) return;
+          var rec = { name: f.name, blob: f };
+          음악싣기(rec);
+          B.saveMaterial(rec, "대기음악").catch(function () {});
+          음악틀기();
+        });
         function 시작하기(리허설) {
           if (startedAt !== null) return;
           startedAt = Date.now();
+          음악멈추기();
           시간표시();
           endBtn.hidden = false;
           rehearseBtn.hidden = true;
