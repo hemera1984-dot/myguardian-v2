@@ -806,23 +806,43 @@
             if (r.장 && Object.keys(r.장).length) { 계획 = r.장; 계획출처 = r.출처; }
           }).catch(function () {});
         }
-        // 대기 음악(2026-12-12 발표자: 발표 전 청중이 지루하지 않게) — 발표자 화면이 이 컴퓨터 스피커로 반복해서 튼다.
-        // 기본은 우리가 지은 곡(음원 창고 우리곡/대기음악, 2분 3초 반복). 「곡 바꾸기」로 고른 파일은 이 기기 브라우저에만 남는다(서버로 가지 않음).
+        // 대기 음악(2026-12-12 발표자: 발표 전 청중이 지루하지 않게) — 발표자 화면이 이 컴퓨터 스피커로 튼다.
+        // 기본은 우리가 지은 곡 열 개(음원 창고 우리곡/대기음악)를 한 곡씩 돌린다 — 끝나면 다음 곡, 다음 발표는 이어서 다음 곡부터.
+        // 「곡 바꾸기」로 고른 내 파일은 그 곡 하나를 반복하고 이 기기 브라우저에만 남는다(서버로 가지 않음). 「우리 곡으로」면 돌아간다.
         // 다시 누르거나 「시작」을 누르면 줄이며 멈춘다.
+        var 곡목 = ["라운지 피아노", "보사노바", "피아노 독주", "재즈 트리오", "느린 오후", "현과 하프", "어쿠스틱 기타", "비브라폰과 색소폰", "마림바 아침", "첼로와 피아노"];
         var musicBtn = document.getElementById("music");
         var musicPick = document.getElementById("music-pick");
         var musicFile = document.getElementById("music-file");
         var 음악 = new Audio();
-        음악.loop = true;
         음악.preload = "none";   // 누를 때 받는다 — 발표자 화면을 열 때마다 곡을 내려받지 않게
-        var 음악주소 = null, 음악줄임 = null;
-        function 음악싣기(rec) {
-          if (음악주소) URL.revokeObjectURL(음악주소);
-          음악주소 = rec.blob ? URL.createObjectURL(rec.blob) : null;
-          음악.src = 음악주소 || rec.url;
-          musicBtn.title = "대기 음악 「" + rec.name + "」 — 누르면 틀고 다시 누르면 멈춥니다. 「시작」을 누르면 저절로 멈춥니다";
+        var 음악주소 = null, 음악줄임 = null, 내곡 = null, 곡번호 = 0;
+        try { 곡번호 = (parseInt(localStorage.getItem("mg-brief-music-next"), 10) || 0) % 곡목.length; } catch (e) {}
+        function 음악싣기() {
+          if (음악주소) { URL.revokeObjectURL(음악주소); 음악주소 = null; }
+          var 이름;
+          if (내곡) {
+            음악주소 = URL.createObjectURL(내곡.blob);
+            음악.src = 음악주소;
+            음악.loop = true;
+            이름 = 내곡.name;
+          } else {
+            음악.src = "../assets/waiting/" + String(곡번호 + 1).padStart(2, "0") + ".mp3";
+            음악.loop = false;
+            이름 = 곡목[곡번호] + " (" + (곡번호 + 1) + "/" + 곡목.length + ")";
+            try { localStorage.setItem("mg-brief-music-next", String((곡번호 + 1) % 곡목.length)); } catch (e) {}
+          }
+          musicBtn.title = "대기 음악 「" + 이름 + "」 — 누르면 틀고 다시 누르면 멈춥니다. 「시작」을 누르면 저절로 멈춥니다";
+          musicPick.textContent = 내곡 ? "우리 곡으로" : "곡 바꾸기";
+          musicPick.title = 내곡 ? "내 곡을 지우고 우리가 지은 곡 열 개로 돌아갑니다" : "대기 음악을 내 컴퓨터의 곡 파일로 바꿉니다";
         }
-        음악싣기({ name: "마이가디언 대기 음악", url: "../assets/waiting-music.mp3" });
+        function 다음곡() { 곡번호 = (곡번호 + 1) % 곡목.length; 음악싣기(); }
+        음악싣기();
+        음악.addEventListener("ended", function () {   // 우리 곡은 한 곡이 끝나면 다음 곡으로
+          if (내곡 || musicBtn.getAttribute("aria-pressed") !== "true") return;
+          다음곡();
+          음악.play().catch(function () {});
+        });
         function 음악틀기() {
           clearInterval(음악줄임);
           음악.volume = 0.8;
@@ -840,22 +860,30 @@
             if (v > 0) { 음악.volume = v; return; }
             clearInterval(음악줄임);
             음악.pause();
-            음악.currentTime = 0;
+            if (내곡) 음악.currentTime = 0; else 다음곡();   // 다시 틀면 다음 곡부터
           }, 100);
         }
-        B.loadMaterial("대기음악").then(function (rec) { if (rec && rec.blob) 음악싣기(rec); }).catch(function () {});
+        B.loadMaterial("대기음악").then(function (rec) { if (rec && rec.blob) { 내곡 = rec; 음악싣기(); } }).catch(function () {});
         musicBtn.addEventListener("click", function () {
           this.blur();
           if (this.getAttribute("aria-pressed") === "true") 음악멈추기(); else 음악틀기();
         });
-        musicPick.addEventListener("click", function () { this.blur(); musicFile.click(); });
+        musicPick.addEventListener("click", function () {
+          this.blur();
+          if (!내곡) { musicFile.click(); return; }
+          var 틀던중 = musicBtn.getAttribute("aria-pressed") === "true";
+          내곡 = null;
+          B.saveMaterial(null, "대기음악").catch(function () {});
+          음악싣기();
+          if (틀던중) 음악틀기();
+        });
         musicFile.addEventListener("change", function () {
           var f = musicFile.files && musicFile.files[0];
           musicFile.value = "";
           if (!f) return;
-          var rec = { name: f.name, blob: f };
-          음악싣기(rec);
-          B.saveMaterial(rec, "대기음악").catch(function () {});
+          내곡 = { name: f.name, blob: f };
+          음악싣기();
+          B.saveMaterial(내곡, "대기음악").catch(function () {});
           음악틀기();
         });
         function 시작하기(리허설) {
