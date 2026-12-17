@@ -11,7 +11,7 @@
   <script src="../assets/platform.js"></script>
   <script src="../assets/auth.js"></script>
   <script src="../assets/vendor/pdfjs/pdf.min.js"></script>
-  <script src="brief.js?v=20261212a"></script>
+  <script src="brief.js?v=20261217a"></script>
   <style>
     /* 모드 카드 — 에디토리얼 괘선 문법(테두리·그림자 없음), 선택은 좌측 3px 인셋 막대 */
     .mode-grid button.action-card {
@@ -99,6 +99,13 @@
     .lib-del:hover { color: var(--platform-denied); }
     .lib-edit { border: none; background: none; font: inherit; font-size: 12.5px; color: var(--platform-faint); cursor: pointer; padding: 2px 4px; transition: color 0.14s ease; }
     .lib-edit:hover, .lib-edit[aria-expanded="true"] { color: var(--platform-blue); }
+    .lib-edit, .lib-del { white-space: nowrap; }
+    /* 폰: 단추 셋(고치기·슬라이드·삭제)이 제목 칸을 누르지 않게 제목 아래 줄로 내린다 */
+    @media (max-width: 640px) {
+      .lib-item { flex-wrap: wrap; row-gap: 6px; }
+      .lib-main { flex: 1 1 calc(100% - 38px); }
+      .lib-main + .lib-edit { margin-left: 34px; }
+    }
     .lib-script { border-bottom: 1px solid var(--platform-line); padding: 4px 4px 16px 34px; }
     .lib-script p { margin: 0 0 8px; color: var(--platform-faint); font-size: 12.5px; }
     .lib-script textarea { width: 100%; box-sizing: border-box; min-height: 260px; font: inherit; font-size: 14px; line-height: 1.7; padding: 10px 12px; border: 1px solid var(--platform-line-strong, #c9c2b8); border-radius: 4px; background: var(--platform-surface, #fff); color: inherit; resize: vertical; }
@@ -164,7 +171,7 @@
           </article>
           <article class="surface-card local-open" id="local-card">
             <h3>내 컴퓨터에서 열기</h3>
-            <p class="surface-desc" id="local-desc">브리핑 문서(JSON)·PDF·HTML·이미지(여러 장)를 열어 발표합니다. 스크립트 파일(.txt/.md/.pdf/.html)을 함께 올리면 페이지별 발표자 스크립트가 됩니다 — PDF는 페이지를 원본 서식 그대로 표시하고, 텍스트는 "---", HTML은 수평선(hr)으로 구간을 나눠 순서대로 연결합니다. 파일은 이 브라우저 안에서만 처리되며 어디에도 전송되지 않습니다.</p>
+            <p class="surface-desc" id="local-desc">브리핑 문서(JSON)·PDF·HTML·이미지(여러 장)를 열어 발표합니다. 스크립트 파일(.txt/.md/.pdf/.html)을 함께 올리면 페이지별 발표자 스크립트가 됩니다 — PDF는 페이지를 원본 서식 그대로 표시하고, 텍스트는 "---", HTML은 수평선(hr)으로 구간을 나눠 순서대로 연결합니다. 슬라이드가 아직 없으면 스크립트만 탑재해 두고, 나중에 목록의 「슬라이드 붙이기」로 붙여도 됩니다. 파일은 이 브라우저 안에서만 처리되며 어디에도 전송되지 않습니다.</p>
             <input type="file" id="file-input" accept=".json,application/json,.pdf,application/pdf,.html,.htm,text/html,image/*" multiple>
             <input type="file" id="script-input">
             <div class="local-actions">
@@ -228,7 +235,7 @@
       }
 
       function kindLabel(k) {
-        return { doc: "브리핑 문서", pdf: "PDF", images: "이미지", html: "HTML" }[k] || "자료";
+        return { doc: "브리핑 문서", pdf: "PDF", images: "이미지", html: "HTML", script: "대본만" }[k] || "자료";
       }
 
       // 탑재 자료를 발표 슬롯에 싣고 발표자 화면으로 이동.
@@ -236,6 +243,10 @@
       // say: 안내를 띄울 자리(최근 자료 줄은 자료 구획이 숨어 있으므로 자기 자리에 띄운다)
       function presentRecord(record, say) {
         say = say || showLocalError;
+        if (record.kind === "script") {
+          say("슬라이드가 아직 없는 자료입니다. 목록의 「슬라이드 붙이기」로 슬라이드를 붙인 뒤 발표하세요.");
+          return;
+        }
         var 준비 = record.__팀
           ? window.mgBrief.serverRecordToMaterial(record)
           : Promise.resolve(record);
@@ -297,7 +308,7 @@
         var box = document.getElementById("recent-list");
         var msg = document.getElementById("recent-msg");
         function say(t) { msg.textContent = t; msg.hidden = !t; }
-        var rows = lib.items.filter(function (it) { return it["모드"] && it["모드"] !== "상담"; }).slice(0, 2);
+        var rows = lib.items.filter(function (it) { return it["모드"] && it["모드"] !== "상담" && it.kind !== "script"; }).slice(0, 2);
         box.textContent = "";
         line.hidden = !rows.length;
         rows.forEach(function (it) {
@@ -361,6 +372,7 @@
               : it.kind === "images" && it.files ? it.files.length + "페이지" : null;
             var bits = [];
             if (pages) bits.push(pages);
+            if (it.kind === "script") bits.push("슬라이드 없음");
             bits.push(it["스크립트문서"] || it["스크립트주소"] ? "스크립트 PDF"
               : it["스크립트"] ? "스크립트 " + it["스크립트"].length + "구간" : "스크립트 없음");
             bits.push(String(it["등록일"] || "").slice(0, 10) + " 탑재");
@@ -382,6 +394,18 @@
             edit.type = "button";
             edit.setAttribute("aria-expanded", "false");
             row.appendChild(edit);
+            // 슬라이드만 갈아 끼운다 — 대본은 그대로 남는다(2026-12-17 발표자 요청)
+            var slide = el("button", "lib-edit", it.kind === "script" ? "슬라이드 붙이기" : "슬라이드 바꾸기");
+            slide.type = "button";
+            slide.addEventListener("click", function () {
+              슬라이드바꾸기(it).then(function (바뀜) {
+                if (바뀜) { showLocalError(""); errorEl.hidden = true; renderLibrary(); }
+              }).catch(function (err) {
+                showLocalError("슬라이드를 바꾸지 못했습니다: " + (err && err.message ? err.message : err));
+                document.getElementById("local-error").scrollIntoView({ behavior: "smooth", block: "center" });
+              });
+            });
+            row.appendChild(slide);
             var del = el("button", "lib-del", "삭제");
             del.type = "button";
             del.addEventListener("click", function () {
@@ -421,8 +445,28 @@
         save.type = "button";
         var close = el("button", "local-button", "닫기");
         close.type = "button";
+        // 파일로 바꾸기 — 글 파일은 아래 칸에 채워 고친 뒤 저장, PDF는 고를 수 없는 형식이라 바로 바꿔 싣는다
+        var 파일 = el("button", "local-button", "파일로 바꾸기");
+        파일.type = "button";
         var note = el("span");
-        row.appendChild(save); row.appendChild(close); row.appendChild(note);
+        row.appendChild(save); row.appendChild(파일); row.appendChild(close); row.appendChild(note);
+        파일.addEventListener("click", function () {
+          파일고르기("", false).then(function (fs) {
+            if (!fs.length) return;
+            return 스크립트읽기(fs[0]).then(function (sc) {
+              if (sc.구간) {
+                ta.value = sc.구간.join("\n---\n");
+                구간수();
+                note.textContent += " — 파일 내용을 넣었습니다. 「저장」을 눌러야 바뀝니다.";
+                return;
+              }
+              note.textContent = "스크립트 PDF로 바꾸는 중입니다.";
+              return 스크립트PDF로(it, sc.pdf).then(renderLibrary);
+            });
+          }).catch(function (err) {
+            note.textContent = "바꾸지 못했습니다: " + (err && err.message ? err.message : err);
+          });
+        });
         box.appendChild(row);
         function 구간수() {
           var n = ta.value.trim() ? window.mgBrief.parseScriptText(ta.value).length : 0;
@@ -433,6 +477,10 @@
         close.addEventListener("click", function () { renderLibrary(); });
         save.addEventListener("click", function () {
           var 구간 = ta.value.trim() ? window.mgBrief.parseScriptText(ta.value) : null;
+          if (!구간 && it.kind === "script") {
+            note.textContent = "슬라이드가 없는 자료라 대본을 비울 수 없습니다. 자료째 지우려면 「삭제」를 누르세요.";
+            return;
+          }
           save.disabled = true;
           note.textContent = "저장하는 중입니다.";
           스크립트바꾸기(it, 구간).then(renderLibrary).catch(function (err) {
@@ -457,6 +505,53 @@
         delete rec["스크립트문서"];
         if (구간) rec["스크립트"] = 구간;
         return window.mgBrief.libraryPut(rec);
+      }
+
+      // 서버가 붙인 칸 — 다시 실을 때는 빼고 보낸다(서버가 새로 붙인다)
+      var 서버칸 = ["__팀", "내가올림", "지울수있음", "올린이", "올린이메일", "등록일"];
+
+      // 대본을 스크립트 PDF 한 벌로 바꾼다. 슬라이드는 서버에 있는 주소를 그대로 잇는다.
+      function 스크립트PDF로(it, f) {
+        if (it.__팀) {
+          var rec = {};
+          Object.keys(it).forEach(function (k) {
+            if (서버칸.concat(["스크립트", "스크립트주소", "스크립트이름"]).indexOf(k) < 0) rec[k] = it[k];
+          });
+          rec["스크립트문서"] = f;
+          return window.mgBrief.serverLibraryPut(rec);
+        }
+        var local = Object.assign({}, it);
+        delete local["스크립트"];
+        local["스크립트문서"] = f;
+        return window.mgBrief.libraryPut(local);
+      }
+
+      // 슬라이드만 바꾼다(대본만 있던 자료면 붙인다). 대본은 그대로 남는다. 바꿨으면 true.
+      function 슬라이드바꾸기(it) {
+        return 파일고르기(".json,application/json,.pdf,application/pdf,.html,.htm,text/html,image/*", true).then(function (files) {
+          if (!files.length) return false;
+          return 슬라이드읽기(files).then(function (p) {
+            var 대본수 = it["스크립트문서"] || it["스크립트주소"] ? null : (it["스크립트"] || []).length;
+            if (p.장수 && 대본수 && p.장수 !== 대본수 && !window.confirm("슬라이드는 " + p.장수 + "장, 대본은 "
+              + 대본수 + "구간입니다. 대본은 1장부터 순서대로 붙습니다. 그래도 " + (it.kind === "script" ? "붙일까요?" : "바꿀까요?"))) {
+              return false;
+            }
+            var rec = p.record;
+            rec.id = it.id;  // 같은 자리에 다시 싣는다 — 서버는 같은 id면 덮어쓰고 안 쓰게 된 옛 슬라이드 파일을 지운다
+            rec["모드"] = it["모드"];
+            rec["제목"] = it["제목"] || p["제목"];
+            if (it.__팀) {
+              if (it["스크립트"]) rec["스크립트"] = it["스크립트"];
+              else if (it["스크립트주소"]) { rec["스크립트주소"] = it["스크립트주소"]; rec["스크립트이름"] = it["스크립트이름"]; }
+              showLocalError("슬라이드를 올리는 중입니다.");
+              return window.mgBrief.serverLibraryPut(rec).then(function () { return true; });
+            }
+            var local = Object.assign({}, it);
+            ["file", "files", "doc"].forEach(function (k) { delete local[k]; });
+            ["kind", "이름", "file", "files", "doc"].forEach(function (k) { if (rec[k] !== undefined) local[k] = rec[k]; });
+            return window.mgBrief.libraryPut(local).then(function () { return true; });
+          });
+        });
       }
 
       function selectMode(next) {
@@ -493,6 +588,7 @@
       var pending = null;         // { record, 제목, 메타 }
       var scriptSections = null;  // 스크립트 텍스트(.txt/.md/.html)의 "---" 구간 배열
       var scriptPdfFile = null;   // 스크립트 PDF는 파싱하지 않고 원본 그대로 — 발표 화면에서 페이지로 렌더
+      var scriptName = null;      // 스크립트만 탑재할 때 자료 이름으로 쓴다
       var input = document.getElementById("file-input");
       var scriptInput = document.getElementById("script-input");
       var errorEl = document.getElementById("local-error");
@@ -508,18 +604,25 @@
         return m ? m[1].toLowerCase() : "";
       }
 
+      // 탑재할 것 — 슬라이드를 골랐으면 그것, 스크립트만 골랐으면 대본만 든 자료(kind "script", 슬라이드는 나중에 붙인다)
+      function 탑재대상() {
+        if (pending) return pending;
+        if (!scriptPdfFile && !scriptSections) return null;
+        var 이름 = String(scriptName || "스크립트").replace(/\.[a-z0-9]+$/i, "");
+        return {
+          record: { kind: "script", id: window.mgBrief.localId("대본-" + 이름, Date.now()), "이름": 이름 },
+          "제목": 이름,
+          "메타": "슬라이드 없음 — 탑재한 뒤 목록의 「슬라이드 붙이기」로 붙이면 발표할 수 있습니다."
+        };
+      }
+
       function updateSummary() {
-        if (!pending) {
-          // 스크립트만 골랐을 때 아무 반응이 없으면 고장으로 보인다 — 무엇이 남았는지 알린다.
-          // 스크립트는 슬라이드에 딸려 저장되므로 단독으로는 탑재할 대상이 없다.
-          if (scriptPdfFile || scriptSections) {
-            showLocalError("스크립트를 받았습니다. '슬라이드 파일 선택'으로 발표 자료까지 고르면 라이브러리에 함께 탑재됩니다.");
-          }
-          return;
-        }
+        var p = 탑재대상();
+        if (!p) { summary.hidden = true; return; }
         errorEl.hidden = true;
-        document.getElementById("local-title").textContent = pending["제목"];
-        document.getElementById("local-meta").textContent = pending["메타"];
+        document.getElementById("local-start").hidden = !pending;
+        document.getElementById("local-title").textContent = p["제목"];
+        document.getElementById("local-meta").textContent = p["메타"];
         document.getElementById("local-script-meta").textContent = scriptPdfFile
           ? "스크립트 PDF — 페이지를 원본 그대로 표시합니다. 슬라이드와 순서대로 연결됩니다."
           : scriptSections
@@ -533,6 +636,7 @@
         pending = null;
         scriptSections = null;
         scriptPdfFile = null;
+        scriptName = null;
         input.value = "";
         scriptInput.value = "";
         errorEl.hidden = true;
@@ -543,104 +647,123 @@
       document.getElementById("script-open").addEventListener("click", function () { scriptInput.click(); });
       document.getElementById("local-clear").addEventListener("click", resetSelection);
 
+      // 슬라이드 파일을 자료 레코드로 읽는다 — 새로 올릴 때와 목록의 「슬라이드 바꾸기」가 같이 쓴다.
+      // 결과: { record, 제목, 메타, 장수(셀 수 있으면) }
+      function 슬라이드읽기(files) {
+        var images = files.filter(function (f) { return /^image\//.test(f.type); });
+        if (images.length && images.length === files.length) {
+          images.sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
+          var label = images[0].name + (images.length > 1 ? " 외 " + (images.length - 1) + "장" : "");
+          return Promise.resolve({
+            record: { kind: "images", id: window.mgBrief.localId(images[0].name, images.length), "이름": label, files: images },
+            "제목": label,
+            "메타": "이미지 " + images.length + "장 → " + images.length + "페이지",
+            장수: images.length
+          });
+        }
+        if (files.length > 1) return Promise.reject(new Error("이미지가 아닌 파일은 한 번에 하나만 선택할 수 있습니다."));
+        var file = files[0];
+        var ext = fileExt(file.name);
+        if (ext === "json") {
+          return file.text().then(function (t) {
+            var doc;
+            try { doc = window.mgBrief.parseDocText(t); } catch (err) { throw new Error("열 수 없는 파일입니다: " + err.message); }
+            return {
+              record: { kind: "doc", id: doc.id, "이름": doc["제목"], doc: doc },
+              "제목": doc["제목"],
+              "메타": (doc["모드"] || "") + " · " + (doc["작성자"] || "") + " · " + doc["페이지"].length + "페이지",
+              장수: doc["페이지"].length
+            };
+          });
+        }
+        if (ext === "pdf") {
+          return Promise.resolve({
+            record: { kind: "pdf", id: window.mgBrief.localId(file.name, file.size), "이름": file.name, file: file },
+            "제목": file.name,
+            "메타": "PDF 문서 — 페이지 수는 발표 화면에서 확인됩니다.",
+            장수: null
+          });
+        }
+        if (ext === "html" || ext === "htm") {
+          // 장은 발표 화면과 같은 규칙으로 센다(.slide, 없으면 section.s) — 대본 구간 수와 견주는 데만 쓴다
+          return file.text().then(function (t) {
+            var d = new DOMParser().parseFromString(t, "text/html");
+            var n = d.querySelectorAll(".slide").length || d.querySelectorAll("section.s").length;
+            return {
+              record: { kind: "html", id: window.mgBrief.localId(file.name, file.size), "이름": file.name, file: file },
+              "제목": file.name,
+              "메타": n ? "HTML 슬라이드 " + n + "장" : "HTML 문서 — 스크롤이 동기화됩니다. 포인터·페이지 넘김은 이 형식에서 지원되지 않습니다.",
+              장수: n || null
+            };
+          });
+        }
+        return Promise.reject(new Error("지원 형식: 브리핑 문서(JSON) · PDF · HTML · 이미지"));
+      }
+
+      // 스크립트 파일을 읽는다 — 결과는 { 구간 } 또는 { pdf }. 새로 올릴 때와 목록의 「파일로 바꾸기」가 같이 쓴다.
+      function 스크립트읽기(f) {
+        var scriptExt = fileExt(f.name);
+        // 고르는 창에서 형식을 거르면 맥에서 HTML 스크립트가 회색으로 막혔다(2026-10-21 수정 요청) —
+        // 아무 파일이나 고르게 두고 여기서 이름으로 가른다
+        if (["txt", "md", "pdf", "html", "htm"].indexOf(scriptExt) < 0) {
+          return Promise.reject(new Error("스크립트는 txt·md·pdf·html 파일만 받습니다. 고른 파일: " + f.name));
+        }
+        // PDF는 파싱하지 않고 원본 그대로 — 발표 화면이 페이지로 렌더한다
+        if (scriptExt === "pdf") return Promise.resolve({ pdf: f });
+        return f.text().then(function (text) {
+          return { 구간: (scriptExt === "html" || scriptExt === "htm")
+            ? window.mgBrief.parseScriptHtml(text)
+            : window.mgBrief.parseScriptText(text) };
+        });
+      }
+
+      // 숨은 파일 고르기 창을 그때그때 만든다 — 목록 줄마다 입력칸을 두지 않게
+      function 파일고르기(accept, multiple) {
+        return new Promise(function (resolve) {
+          var inp = document.createElement("input");
+          inp.type = "file";
+          if (accept) inp.accept = accept;
+          inp.multiple = !!multiple;
+          inp.addEventListener("change", function () { resolve(Array.prototype.slice.call(inp.files || [])); });
+          inp.click();
+        });
+      }
+
       input.addEventListener("change", function () {
         errorEl.hidden = true;
         summary.hidden = true;
         pending = null;
         var files = Array.prototype.slice.call(input.files || []);
-        if (!files.length) return;
-
-        var images = files.filter(function (f) { return /^image\//.test(f.type); });
-        if (images.length && images.length === files.length) {
-          images.sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
-          var label = images[0].name + (images.length > 1 ? " 외 " + (images.length - 1) + "장" : "");
-          pending = {
-            record: { kind: "images", id: window.mgBrief.localId(images[0].name, images.length), "이름": label, files: images },
-            "제목": label,
-            "메타": "이미지 " + images.length + "장 → " + images.length + "페이지"
-          };
-          updateSummary();
-          return;
-        }
-        if (files.length > 1) {
-          showLocalError("이미지가 아닌 파일은 한 번에 하나만 선택할 수 있습니다.");
-          return;
-        }
-
-        var file = files[0];
-        var ext = fileExt(file.name);
-        if (ext === "json") {
-          var reader = new FileReader();
-          reader.onload = function () {
-            try {
-              var doc = window.mgBrief.parseDocText(String(reader.result));
-              pending = {
-                record: { kind: "doc", id: doc.id, "이름": doc["제목"], doc: doc },
-                "제목": doc["제목"],
-                "메타": (doc["모드"] || "") + " · " + (doc["작성자"] || "") + " · " + doc["페이지"].length + "페이지"
-              };
-              updateSummary();
-            } catch (err) {
-              showLocalError("열 수 없는 파일입니다: " + err.message);
-            }
-          };
-          reader.readAsText(file, "utf-8");
-        } else if (ext === "pdf") {
-          pending = {
-            record: { kind: "pdf", id: window.mgBrief.localId(file.name, file.size), "이름": file.name, file: file },
-            "제목": file.name,
-            "메타": "PDF 문서 — 페이지 수는 발표 화면에서 확인됩니다."
-          };
-          updateSummary();
-        } else if (ext === "html" || ext === "htm") {
-          pending = {
-            record: { kind: "html", id: window.mgBrief.localId(file.name, file.size), "이름": file.name, file: file },
-            "제목": file.name,
-            "메타": "HTML 문서 — 스크롤이 동기화됩니다. 포인터·페이지 넘김은 이 형식에서 지원되지 않습니다."
-          };
-          updateSummary();
-        } else {
-          showLocalError("지원 형식: 브리핑 문서(JSON) · PDF · HTML · 이미지");
-        }
+        if (!files.length) { updateSummary(); return; }
+        슬라이드읽기(files).then(function (p) { pending = p; updateSummary(); }, function (err) { showLocalError(err.message); });
       });
 
       scriptInput.addEventListener("change", function () {
         scriptSections = null;
         scriptPdfFile = null;
+        scriptName = null;
         var f = scriptInput.files && scriptInput.files[0];
         if (!f) {
           updateSummary();
           return;
         }
-        var scriptExt = fileExt(f.name);
-        // 고르는 창에서 형식을 거르면 맥에서 HTML 스크립트가 회색으로 막혔다(2026-10-21 수정 요청) —
-        // 아무 파일이나 고르게 두고 여기서 이름으로 가른다
-        if (["txt", "md", "pdf", "html", "htm"].indexOf(scriptExt) < 0) {
+        스크립트읽기(f).then(function (s) {
+          scriptPdfFile = s.pdf || null;
+          scriptSections = s.구간 || null;
+          scriptName = f.name;
+          updateSummary();
+        }, function (err) {
           scriptInput.value = "";
-          showLocalError("스크립트는 txt·md·pdf·html 파일만 받습니다. 고른 파일: " + f.name);
+          showLocalError(err.message);
           updateSummary();
-          return;
-        }
-        if (scriptExt === "pdf") {
-          scriptPdfFile = f; // 파싱하지 않고 원본 PDF 그대로 — 발표 화면이 페이지로 렌더한다
-          updateSummary();
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function () {
-          var text = String(reader.result);
-          scriptSections = (scriptExt === "html" || scriptExt === "htm")
-            ? window.mgBrief.parseScriptHtml(text)
-            : window.mgBrief.parseScriptText(text);
-          updateSummary();
-        };
-        reader.readAsText(f, "utf-8");
+        });
       });
 
       // 탑재된 자료(record)에 발표·목차에 필요한 메타를 채운다
-      function decorate(record) {
+      function decorate(p) {
+        var record = p.record;
         record["모드"] = mode || null;
-        record["제목"] = pending["제목"];
+        record["제목"] = p["제목"];
         if (scriptPdfFile) record["스크립트문서"] = scriptPdfFile;
         else if (scriptSections) record["스크립트"] = scriptSections;
         return record;
@@ -648,7 +771,7 @@
 
       document.getElementById("local-start").addEventListener("click", function () {
         if (!pending) return;
-        window.mgBrief.saveMaterial(decorate(pending.record)).then(function () {
+        window.mgBrief.saveMaterial(decorate(pending)).then(function () {
           window.location.href = "present.html?local=1";
         }).catch(function (err) {
           showLocalError("자료를 저장하지 못했습니다: " + err.message);
@@ -656,13 +779,14 @@
       });
 
       document.getElementById("local-save").addEventListener("click", function () {
-        if (!pending || mode === "상담") return;
+        var 대상 = 탑재대상();
+        if (!대상 || mode === "상담") return;
         // 서비스워커가 옛 brief.js를 캐시로 주면 libraryPut이 없다 — 조용히 죽지 말고 안내
         if (typeof window.mgBrief.libraryPut !== "function") {
           showLocalError("업데이트가 아직 적용되지 않았습니다. 새로고침(Ctrl+Shift+R) 후 다시 시도하세요.");
           return;
         }
-        var record = decorate(pending.record);
+        var record = decorate(대상);
         record["등록일"] = new Date().toLocaleString("sv-SE"); // 로컬 "YYYY-MM-DD HH:mm:ss" — 정렬 가능
         // 팀이 함께 쓰는 자료다 — 서버에 올린다. 로그인 전이거나 서버가 죽었으면
         // 이 브라우저에만 남기고 그 사실을 알린다(발표는 그대로 된다).

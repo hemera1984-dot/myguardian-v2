@@ -753,6 +753,7 @@
   // images는 여러 장이다. 종전에는 record.file만 보고 올려 doc·images에서 바로 터졌다.
   function 올릴것(record) {
     if (record.kind === "doc") {
+      if (!record.doc) return [];  // 대본만 바꿀 때는 문서가 서버에 있다 — "undefined"를 올리지 않는다
       var text = JSON.stringify(record.doc);
       return [new File([text], (record["이름"] || "brief") + ".json", { type: "application/json" })];
     }
@@ -761,9 +762,13 @@
   }
 
   // 슬라이드·스크립트를 올린 뒤 주소만 담은 항목을 목차에 싣는다
+  // 한쪽만 바꿀 때(2026-12-17 발표자 요청) 나머지 쪽은 이미 서버에 있는 주소를 그대로 잇는다 —
+  // 슬라이드 파일이 없고 슬라이드주소가 있으면 슬라이드를, 스크립트 칸이 없고 스크립트주소가 있으면 대본 PDF를.
+  // kind "script"는 대본만 먼저 올린 자료다(슬라이드는 나중에 붙인다).
   function serverLibraryPut(record) {
     var files = 올릴것(record);
-    if (!files.length) {
+    var 본체그대로 = !files.length && !!record["슬라이드주소"];
+    if (!files.length && !본체그대로 && record.kind !== "script") {
       return Promise.reject(new Error("올릴 파일이 없는 자료입니다."));
     }
     var jobs = files.map(serverUpload);
@@ -777,18 +782,27 @@
         "제목": record["제목"] || record["이름"],
         "이름": record["이름"],
         "모드": record["모드"] || "강의",
-        kind: record.kind,
-        "쪽주소": 본체.map(function (u) { return u["주소"]; }),  // images는 여러 장이다
-        "슬라이드주소": 본체[0]["주소"],
-        "슬라이드이름": record["이름"],
-        "크기": 본체.reduce(function (n, u) { return n + (u["크기"] || 0); }, 0)
+        kind: record.kind
       };
+      if (본체.length) {
+        항목["쪽주소"] = 본체.map(function (u) { return u["주소"]; });  // images는 여러 장이다
+        항목["슬라이드주소"] = 본체[0]["주소"];
+        항목["슬라이드이름"] = record["이름"];
+        항목["크기"] = 본체.reduce(function (n, u) { return n + (u["크기"] || 0); }, 0);
+      } else if (본체그대로) {
+        ["쪽주소", "슬라이드주소", "슬라이드이름", "크기"].forEach(function (k) {
+          if (record[k] !== undefined) 항목[k] = record[k];
+        });
+      }
       // 마지막 칸이 스크립트다. up[1]로 잡으면 이미지가 여러 장일 때 둘째 장이 스크립트가 된다.
       if (스크립트) {
         항목["스크립트주소"] = 스크립트["주소"];
         항목["스크립트이름"] = script.name;
       } else if (record["스크립트"]) {
         항목["스크립트"] = record["스크립트"]; // 텍스트 구간은 그대로 싣는다(파일이 아니다)
+      } else if (record["스크립트주소"]) {
+        항목["스크립트주소"] = record["스크립트주소"];
+        항목["스크립트이름"] = record["스크립트이름"];
       }
       return window.mgAuth.api("/brief/library", { method: "POST", body: 항목 })
         .then(function () { return 항목; });
