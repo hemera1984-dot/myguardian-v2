@@ -2812,10 +2812,11 @@ body.platform .page-heading .mg-help-btn { order: 1; align-self: center; margin-
 .mg-news:has(details:not([open])) li > div { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mg-news ul { margin: 0 0 14px; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--platform-g800, var(--platform-ink)); }
 
-/* AI 입력 (2026-10-13, 하랑지점 방식) — 노트북은 오른쪽 아래 떠 있는 창, 폰은 아래 판. 제안 표만, 저장은 사람이 */
-.ai-pill { position: fixed; right: 24px; bottom: 24px; z-index: 46; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px;
-  background: var(--platform-navy); color: #f4f1ea; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; box-shadow: 0 2px 10px rgba(20, 22, 31, .22); }
+/* AI 입력 (2026-10-13, 하랑지점 방식) — 단추는 위쪽 막대(떠 있으면 아래 단추를 가린다, 12-19), 창은 노트북 오른쪽 아래 · 폰 아래 판. 제안 표만, 저장은 사람이 */
+.ai-pill { flex: none; margin-left: 20px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px;
+  background: var(--platform-navy); color: #f4f1ea; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
 .ai-pill[hidden], .ai-dock[hidden] { display: none; }
+body.platform .platform-topbar:has(.ai-pill) :is(.topbar-context, .topbar-note) { margin-left: auto; }   /* 안내 글은 단추 바로 왼쪽에 */
 .ai-dock { position: fixed; right: 24px; bottom: 24px; z-index: 46; width: min(440px, calc(100vw - 32px)); max-height: min(640px, 76vh);
   display: flex; flex-direction: column; background: var(--platform-surface, #fff); border: 1px solid var(--platform-line-strong); border-radius: 14px;
   box-shadow: 0 8px 28px rgba(20, 22, 31, .18); }
@@ -2842,7 +2843,7 @@ body.platform .page-heading .mg-help-btn { order: 1; align-self: center; margin-
 .ai-form { display: flex; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--platform-line); }
 .ai-form textarea { flex: 1; min-height: 44px; resize: vertical; padding: 8px 10px; font: inherit; font-size: 14px; border: 1px solid var(--platform-line-strong); border-radius: 8px; }
 @media (max-width: 767px) {
-  .ai-pill { right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .ai-pill { margin-left: auto; border: 1px solid rgba(255, 255, 255, .28); }   /* 남색 막대 위라 테두리로 구별 */
   .ai-dock { left: 0; right: 0; bottom: 0; width: auto; max-height: 82vh; border-radius: 14px 14px 0 0; z-index: 60; }
   .ai-form textarea { font-size: 16px; }   /* 아이폰이 16px 아래 칸을 누르면 화면을 키운다 */
 }
