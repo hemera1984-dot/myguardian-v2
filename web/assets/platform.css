@@ -2808,6 +2808,7 @@ body.platform .page-heading .mg-help-btn { order: 1; align-self: center; margin-
 .mg-help-body ul { margin: 0; padding-left: 18px; } .mg-help-body li { margin: 3px 0; } .mg-help-body p { margin: 0; }
 .mg-news { margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--platform-line-strong); border-radius: 12px; background: var(--platform-surface, #fff); max-width: 720px; }
 .mg-news-h { margin: 0 0 8px; font-size: 13px; font-weight: 750; color: var(--platform-ink); }
+.mg-news summary { cursor: pointer; min-height: 44px; line-height: 44px; font-size: 14px; font-weight: 700; color: var(--platform-ink); }
 .mg-news ul { margin: 0 0 14px; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--platform-g800, var(--platform-ink)); }
 
 /* AI 입력 (2026-10-13, 하랑지점 방식) — 노트북은 오른쪽 아래 떠 있는 창, 폰은 아래 판. 제안 표만, 저장은 사람이 */

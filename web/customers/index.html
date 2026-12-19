@@ -191,6 +191,9 @@
     }
     @media (max-width: 767px) {
       .cu-acts .btn { flex: 1 1 calc(50% - 4px); min-height: 44px; }
+      /* 단추 셋이 360폭에서도 한 줄에 들어가게 좁힌다(2026-12-19) */
+      #connect-block.is-connected .surface-card > p { display: flex; gap: 6px; }
+      #connect-block.is-connected .surface-card > p .btn { margin: 0; padding-left: 8px; padding-right: 8px; font-size: 14px; white-space: nowrap; }
       .cu-tl li { grid-template-columns: 1fr auto; gap: 2px 12px; }
       .cu-tl li time { grid-column: 1 / -1; }
       .cu-tools input[type=search], .cu-composer textarea, .cu-pin-add input, .cu-foot input, .cu-info dd input { font-size: 16px; }
