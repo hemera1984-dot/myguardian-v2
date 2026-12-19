@@ -1322,6 +1322,7 @@
         if (!쓸것.length) return;
         var n = Object.keys(picked).length;
         $("bulk-n").textContent = n;
+        $("bulk").classList.toggle("has", n > 0);   // 폰은 고른 사람이 있을 때만 단추를 보인다
         $("bulk-go").disabled = !n;
         $("bulk-clear").disabled = !n;
         var all = $("bulk-all");

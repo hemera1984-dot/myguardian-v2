@@ -194,6 +194,20 @@
       /* 단추 셋이 360폭에서도 한 줄에 들어가게 좁힌다(2026-12-19) */
       #connect-block.is-connected .surface-card > p { display: flex; gap: 6px; }
       #connect-block.is-connected .surface-card > p .btn { margin: 0; padding-left: 8px; padding-right: 8px; font-size: 14px; white-space: nowrap; }
+      /* 첫 고객이 573px 아래였다(2026-12-19) — 안내와 팀원 고객 보기를 한 줄로, 여러 명 고르기도 늘 한 줄(골라도 목록이 안 밀린다) */
+      #connect-block.is-connected .surface-card { row-gap: 2px; }
+      #connect-block.is-connected .vault-area { display: flex; flex-wrap: wrap; align-items: center; }
+      #connect-block.is-connected #vault-note { margin: 6px 0 4px !important; }
+      #connect-block.is-connected #vault-login { flex-basis: 100%; }
+      #connect-block.is-connected #admin-box { margin: 0 0 0 auto !important; padding: 0 !important; border: 0 !important; }
+      #connect-block.is-connected #admin-box[open] { flex-basis: 100%; }
+      #admin-box > summary { line-height: 36px; }
+      body.platform #work-block { margin-top: 6px; }
+      .cu-bulk { gap: 0 6px; padding: 2px 0 2px 8px; }
+      .cu-bulk label { min-height: 40px; }
+      .cu-bulk:not(.has) > :is(.cu-bulk-n, select, .btn), .cu-bulk.has .cu-bulk-t { display: none; }
+      .cu-bulk select { height: 40px; flex: 0 1 84px; min-width: 0; padding: 0 2px; }
+      .cu-bulk .btn { min-height: 40px; margin: 0; padding: 0 7px; font-size: 13px; white-space: nowrap; }
       .cu-tl li { grid-template-columns: 1fr auto; gap: 2px 12px; }
       .cu-tl li time { grid-column: 1 / -1; }
       .cu-tools input[type=search], .cu-composer textarea, .cu-pin-add input, .cu-foot input, .cu-info dd input { font-size: 16px; }
@@ -308,8 +322,8 @@
 
         <div class="cu-board" id="board" hidden></div>
         <div class="cu-bulk" id="bulk" hidden>
-          <label><input type="checkbox" id="bulk-all">보이는 고객 모두</label>
-          <span><b id="bulk-n">0</b>명 골랐습니다</span>
+          <label><input type="checkbox" id="bulk-all" aria-label="보이는 고객 모두 고르기"><span class="cu-bulk-t">보이는 고객 모두</span></label>
+          <span class="cu-bulk-n"><b id="bulk-n">0</b>명<span class="cu-bulk-t"> 골랐습니다</span></span>
           <select id="bulk-cat" aria-label="바꿀 분류"></select>
           <button class="btn" type="button" id="bulk-go" disabled>분류 바꾸기</button>
           <button class="btn" type="button" id="bulk-clear" disabled>고른 것 풀기</button>
