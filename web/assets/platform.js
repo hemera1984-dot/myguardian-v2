@@ -488,12 +488,13 @@
       card.setAttribute("aria-label", "이번에 바뀐 것");
       card.innerHTML = '<p class="mg-news-h">이번에 바뀐 것 · ' + Number(G.news.date.slice(5, 7)) + "월 " + Number(G.news.date.slice(8)) + "일</p>"
         + G.news.body + '<button type="button" class="h-btn">확인</button>';
-      // 최근 3줄만 펴 두고 나머지는 접는다 — 30줄이 홈의 오늘 일정을 화면 밖으로 밀어냈다(2026-12-19)
+      // 최근 3개를 두 줄씩만 보이고 나머지는 접는다(펼치면 전문) — 30줄이 홈의 오늘 일정을 화면 밖으로 밀어냈다(2026-12-19)
       var ul = card.querySelector("ul"), 지난것 = ul ? [].slice.call(ul.children, 3) : [];
       if (지난것.length) {
         var more = document.createElement("details");
-        more.innerHTML = "<summary>지난 변경 " + 지난것.length + "개 더 보기</summary><ul></ul>";
+        more.innerHTML = "<summary>" + ul.children.length + "개 모두 보기</summary><ul></ul>";
         지난것.forEach(function (li) { more.lastChild.appendChild(li); });
+        [].forEach.call(ul.children, function (li) { li.innerHTML = "<div>" + li.innerHTML + "</div>"; }); // 줄임은 안쪽 칸에 — li에 걸면 글머리 점이 사라진다
         ul.after(more);
       }
       card.querySelector("button").addEventListener("click", function () {
